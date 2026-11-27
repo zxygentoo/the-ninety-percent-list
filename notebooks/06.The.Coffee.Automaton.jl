@@ -33,7 +33,7 @@ Entropy says the last; it only ever rises, after all.
 
 Our eyes might say the middle one. The first and the last take a sentence each to describe; the middle one takes a map of every tendril. Whatever we perceive rises and then falls. Is it a real quantity, or only a quirk of human minds?
 
-Sean Carroll posed this question in a talk at a conference Scott Aaronson attended. A few weeks later, under a tongue-in-cheek title, [*The First Law of Complexodynamics*](https://scottaaronson.blog/?p=762), Aaronson blogged an answer that borrows from Kolmogorov, and an experiment to test it. That experiment became a paper in 2014, [*The Coffee Automaton*](https://arxiv.org/abs/1405.6903), by Aaronson, Carroll and Lauren Ouellette. It found the hump: complexity rising, then falling.
+Sean Carroll posed this question in [a talk](https://www.slideshare.net/seanmcarroll/setting-time-aright) at FQXi's *Setting Time Aright* conference, which Scott Aaronson attended. A few weeks later, under a tongue-in-cheek title, [*The First Law of Complexodynamics*](https://scottaaronson.blog/?p=762), Aaronson blogged an answer that borrows from Kolmogorov, and a simulation to test it. That simulation became a paper in 2014, [*The Coffee Automaton*](https://arxiv.org/abs/1405.6903), by Aaronson, Carroll and Lauren Ouellette. It found the hump: complexity rising, then falling.
 
 In this notebook, we'll build the same cup and try to find the same hump. Then we'll ask the question the paper couldn't settle: is the hump in the cup, or in the ruler?
 """
@@ -47,9 +47,9 @@ md"""
 
 ### Two parts, again
 
-Notebook 02 measured a string by its shortest description, ``K(x)``. Notebook 03 split a description in two: a setting of a small machine's knobs, and a codeword the machine turns back into the string. Notebook 04 split a network's bill the same way, into weights and misfits. Each time, we wanted the shortest total.
+[Notebook 02](https://zxygentoo.github.io/the-ninety-percent-list/02.Kolmogorov.Complexity.and.Algorithmic.Randomness.html) measured a string by its shortest description, ``K(x)``. [Notebook 03](https://zxygentoo.github.io/the-ninety-percent-list/03.A.Tutorial.Introduction.to.the.Minimum.Description.Length.Principle.html) split a description in two: a setting of a small machine's knobs, and a codeword the machine turns back into the string. [Notebook 04](https://zxygentoo.github.io/the-ninety-percent-list/04.Keeping.Neural.Networks.Simple.by.Minimizing.the.Description.Length.of.the.Weights.html) split a network's bill the same way, into weights and misfits. Each time, we wanted the shortest total.
 
-But the total can't tell a cup from coin flips. A run of fair coin flips has about the largest ``K`` there is for its length, and nothing about it is interesting: "it's random" says everything worth knowing. Kolmogorov noticed this in the 1970s. To see structure, we look not at the total, but at how it splits.
+But the total can't tell a cup from coin flips. A run of fair coin flips has about the largest ``K`` there is for its length, and nothing about it is interesting: "it's random" says everything worth knowing. Kolmogorov noticed this in the 1970s, with what is now called his [structure function](https://en.wikipedia.org/wiki/Kolmogorov_structure_function). To see structure, we look not at the total, but at how it splits.
 """
 
 # ╔═╡ 2d5a2166-6eef-5d23-b56d-4d6579bf7df2
@@ -76,14 +76,14 @@ No two-part description beats ``K(x)``, and even the best runs a little over: th
     \operatorname{soph}_c(x) = \min_S \bigl\{\, K(S) \;:\; x \in S,\;\; K(S) + \log_2 |S| \le K(x) + c \,\bigr\}
     ```
 
-    ``K(S)`` is the length of the shortest program that prints the members of ``S`` and stops. Within the slack, ``x`` is generic in its model: a shortcut through the index would describe ``x`` in fewer than ``K(x)`` bits. Koppel's original definition uses a machine and its input; the paper (§2.2) uses sets.
+    ``K(S)`` is the length of the shortest program that prints the members of ``S`` and stops. Within the slack, ``x`` is generic in its model: a shortcut through the index would describe ``x`` in fewer than ``K(x)`` bits. Koppel's original definition uses a machine and its input (see [Antunes and Fortnow](https://lance.fortnow.com/papers/files/soph.pdf), Definition 2.6); the paper ([§2.2](https://arxiv.org/html/1405.6903v1#S2.SS2)) uses sets.
 """
 
 # ╔═╡ 21739154-dbe7-5b82-9689-a16e13f3ea96
 md"""
 ### Entropy and complexity
 
-Physics has two parts of its own. A *microstate* is the cup down to the last molecule. A *macrostate* is what we can measure without seeing molecules: cream on top and coffee below, say. Countless microstates look alike, and the macrostate is the set of them all. Boltzmann's entropy counts them: it is ``\log W``, where ``W`` is the number of microstates in the macrostate.
+Physics has two parts of its own. A [*microstate*](https://en.wikipedia.org/wiki/Microstate_(statistical_mechanics)) is the cup down to the last molecule. A *macrostate* is what we can measure without seeing molecules: cream on top and coffee below, say. Countless microstates look alike, and the macrostate is the set of them all. [Boltzmann's entropy](https://en.wikipedia.org/wiki/Boltzmann%27s_entropy_formula) counts them: it is ``\log W``, where ``W`` is the number of microstates in the macrostate.
 
 So a macrostate is a model, and picking out the microstate is the index's job. Then the two parts give Carroll's two curves. The index is the *entropy*: ``\log_2 |S|`` is Boltzmann's ``\log W``. The model's size is the *complexity*.
 """
@@ -105,28 +105,33 @@ cup(n; line = _ -> n ÷ 2) = [i <= line(j) for i in 1:n, j in 1:n]
 """
     mix!(grid, swaps, rng)
 
-Swap random pairs of differing neighbours, `swaps` times. Walls at the top and bottom, wrapped left to right.
+Swap random pairs of differing neighbours, `swaps` times, and return how many pairs it tried. Walls at the top and bottom, wrapped left to right.
 
 It picks a cell and its right or lower neighbour, and skips the pair when the neighbour is past the bottom wall or the two cells agree. That is the same as picking a random differing pair.
 """
 function mix!(grid, swaps, rng)
     n = size(grid, 1)
-    done = 0
+    done, tried = 0, 0
     while done < swaps
+        tried += 1
         i, j = rand(rng, 1:n), rand(rng, 1:n)
         a, b = CartesianIndex(i, j), rand(rng, Bool) ? CartesianIndex(i, mod1(j + 1, n)) : CartesianIndex(i + 1, j)
         checkbounds(Bool, grid, b) && grid[a] != grid[b] || continue
         grid[a], grid[b] = grid[b], grid[a]
         done += 1
     end
-    grid
+    tried
 end
 
 # ╔═╡ b5a6be33-c0e4-5e5d-935d-8f6cc0af25fe
-"The grid after each of `times` swaps, all from one run, starting from `start`."
+"The grid after each of `times` swaps, all from one run, starting from `start`, and how many pairs had been tried by then."
 function history(start, times; seed = 1)
     rng, grid = Xoshiro(seed), copy(start)
-    [copy(mix!(grid, Δ, rng)) for Δ in diff([0; times])]
+    steps = map(diff([0; times])) do Δ
+        tried = mix!(grid, Δ, rng)
+        (copy(grid), tried)
+    end
+    first.(steps), cumsum(last.(steps))
 end
 
 # ╔═╡ 93552d1e-6365-5451-9ec1-1f7521308a02
@@ -141,7 +146,7 @@ N = 100
 TIMES = 0:500_000:40_000_000
 
 # ╔═╡ 8b469dda-5ba6-5b91-8b58-5242402c8992
-HISTORY = history(cup(N), TIMES);
+HISTORY, TRIED = history(cup(N), TIMES);
 
 # ╔═╡ 54f09c01-a1ce-497b-aeab-9f3379f9889d
 md"And here is what it looks like at the start, partway through and at the end:"
@@ -155,14 +160,14 @@ md"""
 
 A model throws information away: it says only what all its grids share, and leaves the index to say which one is ours. That's what lets complexity fall. A model that kept everything would be the cup alone, all model and no index, and its size would climb as the cup mixes and never come down. A good model of the mixed cup says "evenly mixed", and leaves to the index which cells hold the cream.
 
-The best model throws away exactly the randomness, but finding it means computing ``K``, which is famously uncomputable (notebook 02). A cheap model has to settle what to throw away in advance, by some fixed rule.
+The best model throws away exactly the randomness, but finding it means computing ``K``, which is famously uncomputable ([notebook 02](https://zxygentoo.github.io/the-ninety-percent-list/02.Kolmogorov.Complexity.and.Algorithmic.Randomness.html)). A cheap model has to settle what to throw away in advance, by some fixed rule.
 
-Carroll gave such a rule in the comments on Aaronson's post: complexity should be "the Kolmogorov complexity of the description of each *macrostate*", with the macrostates fixed in advance by what an observer can see. However long we stare at a cup, he wrote, "we're not going to end up specifying the microstate by measuring the position and momentum of every single molecule. Our eyes just don't work that way."
+Carroll gave such a rule in [the comments](https://scottaaronson.blog/?p=762#comment-28584) on Aaronson's post: complexity should be "the Kolmogorov complexity of the description of each *macrostate*", with the macrostates fixed in advance by what an observer can see. However long we stare at a cup, he wrote, "we're not going to end up specifying the microstate by measuring the position and momentum of every single molecule. Our eyes just don't work that way."
 
-What our eyes do see is the *macrostate*. From across the room, the cup is a picture: patches of cream, of coffee, and of the shades between. The paper draws that picture by blurring the grid and rounding each blurred cell to one of three levels, then measures it with gzip. We draw it the same way, with two changes, so that every bit can be counted:
+What our eyes do see is the *macrostate*. From across the room, the cup is a picture: patches of cream, of coffee, and of the shades between. The paper ([§5.1](https://arxiv.org/html/1405.6903v1#S5.SS1)) draws that picture by blurring the grid and rounding each blurred cell to one of three levels, then measures it with gzip. We draw it the same way, with two changes, so that every bit can be counted:
 
 - **Blocks instead of a blur.** We cut the grid into blocks of $(GRAIN) × $(GRAIN) cells (*macrocells*, so to speak), count the cream in each, and round the count to coffee, mixed or cream for that block.
-- **Our own code instead of gzip.** We predict the picture one block at a time, as notebook 03 predicted bits: from counts of the levels seen so far, with ½ added to each count so that no level is ever ruled out. A level predicted with chance ``p`` costs ``-\log_2 p`` bits, and the bits add up exactly, with no file headers or byte rounding.
+- **Our own code instead of gzip.** We predict the picture one block at a time, as [notebook 03](https://zxygentoo.github.io/the-ninety-percent-list/03.A.Tutorial.Introduction.to.the.Minimum.Description.Length.Principle.html) predicted bits: from counts of the levels seen so far, with ½ added to each count so that no level is ever ruled out. A level predicted with chance ``p`` costs ``-\log_2 p`` bits, and the bits add up exactly, with no file headers or byte rounding.
 """
 
 # ╔═╡ 4bd5c2db-9789-571e-b687-01d565e70f78
@@ -196,7 +201,10 @@ md"""
 
 # ╔═╡ 838da427-2e6c-53d5-bd62-dfbd36eda11d
 WAYS = [
-	Float64(log2(sum(binomial(big(GRAIN^2), k) for k in 0:GRAIN^2 if level(k) == ℓ)))
+	Float64(log2(sum(
+		binomial(big(GRAIN^2), k)
+			for k in 0:GRAIN^2 if level(k) == ℓ
+	)))
 	for ℓ in 0:LEVELS-1
 ]
 
@@ -287,17 +295,17 @@ md"""
 
 We found the hump, but is it really in the cup, or in the ruler?
 
-The paper set out to put a number on interestingness. For the number to mean that, the ruler has to respond to the cup's structure, and to nothing else. So we test our ruler the way we'd test any instrument: change one thing at a time, and watch the reading.
+For the hump to mean interestingness, the ruler has to respond to the cup's structure, and to nothing else. So we test our ruler the way we'd test any instrument: change one thing at a time, and watch the reading.
 
 A grid comes in two parts:
-- How much cream each row holds?
-- How that cream is arranged within the row?
+- how much cream each row holds,
+- and how that cream is arranged within the row.
 
-And we take them in turn.
+We take them in turn, the arrangement first.
 
 ### The arrangement
 
-To change the arrangement alone, we make *siblings* of the cup by shuffling every row. A sibling keeps the cream at each depth and loses every pattern within a row: it is a generic member of ``S`` = "grids with these row counts". If the ruler sees the arrangement, the cup should measure unlike its siblings.
+To change the arrangement alone, we make *siblings* of the cup by shuffling every row. A sibling keeps the cream at each depth and loses every pattern within a row: it is a generic member of ``S`` = "grids with these row counts".
 """
 
 # ╔═╡ 2545bc50-7435-5fb3-a7ba-988c29555731
@@ -310,13 +318,13 @@ SIBLINGS = 20
 md"And we need a control. We choose one whose cream line starts as a long wave across the cup: structure within each row, which a shuffle destroys:"
 
 # ╔═╡ 6a31edf9-f251-5b85-b7ce-33c5446a7401
-WAVY = cup(N; line = j -> N ÷ 2 + round(Int, 0.2N * sin(2π * j / N)))
+WAVY = cup(N; line = j -> N ÷ 2 + round(Int, 0.2N * sin(2π * j / N)));
 
 # ╔═╡ 40696d72-dae6-5580-9bb2-0336dcedc4cb
 EARLY = findall(<=(20_000_000), TIMES)
 
 # ╔═╡ 7738aea1-2e34-44e6-9410-0fd852f3d230
-WAVED = history(WAVY, TIMES[EARLY])
+WAVED = first(history(WAVY, TIMES[EARLY]))
 
 # ╔═╡ e6fee69a-24a0-52b0-9b53-289dc60c9e4d
 "At each moment: the cup's model bits, and the lowest, mean and highest over `SIBLINGS` of its siblings."
@@ -340,95 +348,126 @@ Here are both cups over the first 20 million swaps, where the hump is, each agai
 md"""
 ### The row counts
 
-That leaves the row counts, the one thing the cup shares with its siblings: how much cream sits at each depth, the cup's profile from top to bottom. What shapes it?
+That leaves how much cream each row holds. Can it make a hump?
 
-Our swap rule is a known one, the *symmetric exclusion process*. On average, its cream spreads like independent random walkers, each stepping up, down, left or right at every turn. Half the steps stay in the row, and a quarter go to each neighbouring row. So each turn, a row keeps half its expected cream and passes a quarter to each neighbour: the heat equation, in steps.
-"""
+It turns out it can, through the rounding.
 
-# ╔═╡ b34b605a-671b-5a92-9276-265a3a66266f
-spread(m) = let p = [m[1]; m; m[end]]
-    @. p[2:end-1] / 2 + (p[1:end-2] + p[3:end]) / 4
-end
-
-# ╔═╡ 844eda92-7978-5365-89ed-f6ec02ae4141
-rowshare(grid) = vec(sum(grid; dims = 2)) ./ size(grid, 2)
-
-# ╔═╡ 8d9fe6e8-2081-5e5c-bd44-140f4891fe52
-PROFILES = accumulate((m, _) -> spread(m), 1:20_000; init = rowshare(cup(N)));
-
-# ╔═╡ 8df6e8b7-fab1-5d3b-88d6-375a6f355019
-md"""
-Our swaps don't keep the walkers' time: we count only the swaps that change something, and early on, when few neighbours differ, those are rare. So we leave the clock free. For each snapshot, we find the number of turns whose profile best fits the cup's row counts, then compare what's left over with binomial noise: the scatter a row would show if its cells were independent coins.
-"""
-
-# ╔═╡ 93b383d2-d787-51ea-b243-3f06105eff2e
-"The number of turns whose profile best fits the grid's row counts, and the leftover as a multiple of binomial noise."
-function fit(grid)
-    rows = vec(sum(grid; dims = 2))
-    misfit(m) = sum(abs2, rows .- N .* m)
-    turns = argmin(k -> misfit(PROFILES[k]), eachindex(PROFILES))
-    m = PROFILES[turns]
-    (turns = turns, ratio = misfit(m) / sum(N .* m .* (1 .- m)))
-end
-
-# ╔═╡ b29d08d4-dede-5760-bc09-01f41d573787
-FITS = let fits = fit.(HISTORY[EARLY[2:end]])
-    (turns = [f.turns for f in fits], ratio = [f.ratio for f in fits])
-end;
-
-# ╔═╡ 25fa19f2-8383-513e-a786-c48c341b7369
-let (low, high) = extrema(FITS.ratio)
-    Markdown.parse("""
-    The clock ticks steadily, and what's left over sits at the noise level, between $(round(low; digits = 1)) and $(round(high; digits = 1)) times it. So the row counts are the heat equation's profile plus noise, and the profile is fixed by the cup's size ``n`` and the time ``t``.
-    """)
-end
-
-# ╔═╡ e2cf19ee-50b9-535e-99e3-0a676eb38f20
-md"""
-How does a profile make a hump? Through the rounding. A block's cream count wobbles by about 2 either way, as coin flips do. Far from a threshold, that doesn't matter: a block in a half-cream row holds about 12 creams and reads mixed almost every time. But a block in a row three-quarters cream holds about 19, right on the line between mixed and cream, and lands on either side at random. No predictor can guess a coin flip, so each such block costs about a bit.
-
-So the profile alone sets a floor under what any code must pay, on average: the uncertainty of every block's level, given the cream in its rows. We compute it from the heat profile, with no grid at all. The only thing we take from the cup is the fitted clock.
+In a row half cream, a block holds about 12 creams and reads *mixed* almost every time. In a row three-quarters cream, it holds about 19, right on the line between mixed and cream, and lands on either side at random. The same goes for a row a quarter cream, on the line between coffee and mixed.
 """
 
 # ╔═╡ 2e42b110-cf6e-55dc-94c9-1df91e086e8d
-"The chance of each level for a block whose rows hold, on average, a share `m` of cream."
-level_odds(m) = [sum(binomial(GRAIN^2, k) * m^k * (1 - m)^(GRAIN^2 - k) for k in 0:GRAIN^2 if level(k) == ℓ) for ℓ in 0:LEVELS-1]
+"The chance of each level for a block whose rows hold, on average, a share `m` of cream. Its count of cream is binomial: $(GRAIN^2) coin flips, each cream with chance `m`."
+level_odds(m) = [
+	sum(
+		binomial(GRAIN^2, k) * m^k * (1 - m)^(GRAIN^2 - k)
+		for k in 0:GRAIN^2 if level(k) == ℓ
+	)
+	for ℓ in 0:LEVELS-1
+]
+
+# ╔═╡ f1352af5-44a3-56f2-9275-320f655c5522
+md"""
+And if we plot the entropy of a block's level by the share of cream in its rows, we can see the binomial at work: a bump at each threshold, where the count of cream can land on either side:
+"""
 
 # ╔═╡ de3b72e1-8186-5701-bbef-022f12cd21fe
 "The fewest bits a block's level costs, on average, when its rows hold a share `m` of cream: the entropy of its level."
 block_bits(m) = -sum(p -> p > 0 ? p * log2(p) : 0.0, level_odds(m))
 
+# ╔═╡ 1653e7b9-8155-56ff-b519-2c58f2d6fc28
+md"""
+As the cup mixes, every row slides from all cream or all coffee toward half. It starts off the bumps and ends in the dip between them, so on the way it has to cross one: the cream rows the bump at three-quarters, the coffee rows the one at a quarter. In the middle of the run, many rows are crossing at once.
+
+To check, we need to know where the rows are at each moment, and a trick makes that easy. Swapping two cells that agree changes nothing, so we may as well swap every pair we pick. Then each cream is a random walker, hopping to a random neighbour: left, right, up or down. (The rule is known as the *symmetric exclusion process*.)
+
+Half the hops are sideways and keep a cream in its row; a quarter go up and a quarter down. So in a *turn*, about one hop per cream, a row keeps half its cream and gets a quarter of each neighbour's, on average. That's a blur: turn after turn, it softens the sharp edge between cream and coffee into an S-curve that flattens toward half. A metal bar, hot along one half and cold along the other, evens out the same way, by the [heat equation](https://en.wikipedia.org/wiki/Heat_equation).
+"""
+
+# ╔═╡ 8ad94f7a-8c04-534b-af2c-a1542dab0d47
+md"""
+Here is the cup at our three moments, its heat profile painted as a cup, and its rows (dots) against that profile (line), over the bumps (shaded):
+"""
+
+# ╔═╡ e2cf19ee-50b9-535e-99e3-0a676eb38f20
+md"""
+To put a number on the crossing, we read each block's cost off the bumps, at its rows' share in the heat profile, and add up the picture's blocks. The total is a *floor* under the picture's code: the fewest bits any code must pay, on average.
+"""
+
 # ╔═╡ 7e2be8bb-66f6-5d53-a271-d3edee5a54db
 "The floor under the code of a picture whose rows hold the cream `shares`: every block pays for its level's coin flip."
-floor_bits(shares) = sum(length(blocks(N)) * block_bits(sum(shares[r]) / GRAIN) for r in blocks(N))
+floor_bits(shares) =
+	sum(
+		length(blocks(N)) * block_bits(sum(shares[r]) / GRAIN)
+		for r in blocks(N)
+	)
 
-# ╔═╡ fadf156b-fb9e-5c66-bf70-97d6dfc9eb25
-FLOOR = floor_bits.(PROFILES[FITS.turns]);
+# ╔═╡ ae4b5d84-ff2d-5179-99ef-6eeec62d8398
+md"""
+Here are the heat profile (top), its flicker (middle), and each column of flicker added up (bottom), over the whole run (left) and its first 8 million swaps (right).
+
+And the floor itself has a hump.
+
+> The hump rises fast. For a closer look at its start, we rerun the same mix up to 8 million swaps, snapshotted ten times as often, and show it on the right.
+"""
+
+# ╔═╡ 2bca3644-6e52-5cc3-92b3-cdd417fc33aa
+md"""
+The flicker starts as two thin bands at the cream's edge. They fan out toward the walls, then fade as the rows sink into the dip. Added up, they make the hump on their own: the heat profile, seen through the rounding. Our code pays more for most of the run, since it learns the odds as it goes, but the shape is the floor's.
+"""
 
 # ╔═╡ 0d62907f-d337-5306-b425-8a9e4da0a7a8
 md"""
-So the ruler responds to the row counts, through the rounding, and barely to the arrangement. The hump is no evidence of structure in the cup: the heat profile predicts it, and every grid with the cup's row counts shows it. Nor is matching its siblings evidence that the cup has none, since the ruler missed a wave its own picture showed. Measured this way, the hump can't settle the question either way.
+### The verdict
 
-The paper caught this artifact once. Its second cup, whose cream particles walk independently, provably stays simple, yet the 3-level ruler gave it a hump, which the paper put down to thresholding: the cells of a row on the border between two levels flicker from one to the other. Seven levels, with each row nudged to its majority, removed that hump but kept the first cup's, which the paper read as real complexity. But independent walkers and our swaps spread by the same heat equation, so both cups have the same rows on the border. Our siblings and our floor say the first cup's hump is the same artifact, at least for our ruler.
+So our ruler reads the row counts through the rounding, and barely sees the arrangement. Its hump is no sign of structure in the cup: the heat equation, which knows only the cup's size and the time, makes it on its own. Nor is the cup's likeness to its siblings a sign of no structure, since the ruler missed a wave we could see. This ruler can't tell either way.
+
+> The paper met the same artifact ([§6](https://arxiv.org/html/1405.6903v1#S6)) in a second cup, whose cream particles walk independently and, as the paper shows analytically, stay simple. The 3-level ruler drew a hump there too. The paper blamed flickering rows and adjusted the ruler, which erased that hump but kept our cup's, so it suggested ours may be real. Yet independent walkers spread by the same heat equation as our swaps, so both cups' rows flicker alike. For our ruler at least, our cup's hump is the same artifact.
 """
 
 # ╔═╡ 2c5d2159-8022-54bc-b02b-0b453802d8f8
 md"""
 ## What the hump measures
 
-We built the paper's cup, split its description into a model and an index, and found Carroll's two curves: the entropy climbs and levels off, and the complexity rises and falls. Then we measured the ruler, and found the hump in it: the heat profile, seen through a rounding rule.
+Our hump measures the heat profile, seen through a rounding rule.
 
-For this cup, theory settles what the measurement can't. A short program that flips coins, like this automaton, almost always makes generic outputs: for ``S`` we can take every output about as likely as this one, a model of ``O(\log n)`` bits. So plain sophistication never fires on the cup. Aaronson saw this coming, and proposed bounding resources: the model and the index must both be fast to compute, in the hope that a half-mixed cup has no fast shortcut. A coarse picture is about as bounded as a model gets, and the hump it measured was its own.
+For this cup, theory settles what the measurement can't. A short program that flips coins almost always makes generic outputs: for ``S`` we can take every output about as likely as this one, a model of just ``O(\log n + \log t)`` bits. So plain sophistication never fires on the cup. Aaronson saw this coming and proposed bounding resources, in the hope that a half-mixed cup has no fast shortcut. A coarse picture is about as bounded as a model gets, and the hump it measured was its own.
 
-So where do the tendrils in the photo come from? Not from diffusion, which smooths small patterns first, so a cup left alone mixes into its profile plus noise, as ours did. Carroll suspected as much. In the comments on Aaronson's post, he wrote that an isolated cup would probably see "completely uniform diffusion, which would keep the complexity pretty low", and of the picture on his slide: "for this picture I reached in and poked it with a spoon." The tendrils are the spoon's: a flow that stretches and folds the cream faster than diffusion can smooth it. A stirred cup is a different automaton, and whether its complexity rises and falls is still Carroll's question.
+So where do the photo's tendrils come from? Not from diffusion, which smooths small patterns first: left alone, a cup mixes into its profile plus noise, as ours did. Carroll [suspected as much](https://scottaaronson.blog/?p=762#comment-28585). Of the picture on his slide, he wrote: "I reached in and poked it with a spoon." The tendrils are the spoon's, a flow that stretches and folds the cream faster than diffusion can smooth it. Whether a stirred cup's complexity rises and falls is still open.
 
-None of this settles it. A compressor gives only upper bounds on ``K``, and showing that a state *is* complex needs a lower bound, which no simulation provides. The paper ends there too. What we can say is smaller and sharper: a measured hump is a claim about the cup and the ruler together, and the ruler's share has to be counted before the cup's.
+No simulation can settle that, and the paper ([§7](https://arxiv.org/html/1405.6903v1#S7)) ends there too: a compressor bounds ``K`` only from above, and showing that a state *is* complex takes a bound from below. What we can say is smaller and sharper: a measured hump is a claim about the cup and the ruler together, and the ruler's share has to be counted before the cup's.
 """
 
 # ╔═╡ 1871fd91-a3da-56cc-b5b4-a5e589edebf4
 md"""
 ## Appendix
 """
+
+# ╔═╡ 844eda92-7978-5365-89ed-f6ec02ae4141
+rowshare(grid) = vec(sum(grid; dims = 2)) ./ size(grid, 2)
+
+# ╔═╡ 8d9fe6e8-2081-5e5c-bd44-140f4891fe52
+"""
+The expected share of cream in each row after `tries` tries of `mix!`.
+
+A try picks two cells, so ``n^2/2`` tries make a turn; the tries `mix!` skips count too, since by the trick they are hops. Each turn, a row keeps half its cream and gets a quarter of each neighbour's; at a wall, a row stands in for its missing neighbour.
+"""
+heat(tries) = foldl(1:round(Int, tries / (N^2 / 2)); init = rowshare(cup(N))) do m, _
+    p = [m[1]; m; m[end]]
+    @. p[2:end-1] / 2 + (p[1:end-2] + p[3:end]) / 4
+end
+
+# ╔═╡ b29d08d4-dede-5760-bc09-01f41d573787
+PROFILE = heat.(TRIED);
+
+# ╔═╡ fadf156b-fb9e-5c66-bf70-97d6dfc9eb25
+FLOOR = floor_bits.(PROFILE);
+
+# ╔═╡ 13e4ca95-8219-5958-b4b7-b58d59c0d604
+ZOOM = let times = 0:50_000:8_000_000
+    grids, tried = history(cup(N), times)
+    profile = heat.(tried)
+    (; times, profile, model = model_bits.(grids), floor = floor_bits.(profile))
+end;
 
 # ╔═╡ 913b2bbd-bb43-532e-9cf6-59af771520ce
 commas(x) = replace(string(round(Int, x)), r"(?<=\d)(?=(\d{3})+$)" => ",")
@@ -461,23 +500,18 @@ end
 let (_, ours) = BANDS[1], (_, wave) = BANDS[2], peak = argmax(ours.own)
     outside = count(@. ours.own < ours.low || ours.own > ours.high)
     Markdown.parse("""
-    The cup tracks its siblings throughout: $(commas(ours.own[peak])) bits at the peak, against their $(commas(ours.mean[peak])) on average. It strays outside their range at $(outside) of $(length(ours.own)) moments, about one in ten, as chance would have it: of $(SIBLINGS + 1) cups alike, each is the highest or the lowest 2 times in $(SIBLINGS + 1).
+    Shuffling the rows barely moves the reading. At the peak the cup costs $(commas(ours.own[peak])) bits, and its siblings $(commas(ours.mean[peak])) on average. The cup strays outside their range at $(outside) of $(length(ours.own)) moments, about as often as any one of $(SIBLINGS + 1) cups alike would by chance.
 
-    The wavy cup stands out only at the start, and downward, at $(commas(wave.own[1])) bits against $(commas(wave.low[1])) to $(commas(wave.high[1])): a smooth wave codes more cheaply than ragged noise. By $(commas(TIMES[EARLY[2]])) swaps it tracks its siblings, though its wave is still plain to see.
+    The control adds a caveat: this ruler hardly sees arrangement at all. The wavy cup stands out only at the start, while its edge is clean. Soon after, it measures like its siblings, though its wave is still plain to see.
 
-    So the arrangement barely registers. A clean one, like the wave at the start, can lower the bill, but once noise sets in, the ruler misses a wave its own picture still shows. Whatever drives the hump, it isn't how the cream sits within the rows.
+    The hump is not in the arrangement.
     """)
 end
 
-# ╔═╡ 2bca3644-6e52-5cc3-92b3-cdd417fc33aa
-let model = PARTS.model[EARLY[2:end]], times = TIMES[EARLY[2:end]], top = argmax(FLOOR), peak = argmax(model)
-    when = top == peak ? "the same moment as the code's $(commas(model[peak]))" : "while the code peaks at $(commas(model[peak])) at $(commas(times[peak]))"
-    Markdown.parse("""
-    The floor rises and falls with the hump: it peaks at $(commas(FLOOR[top])) bits at $(commas(times[top])) swaps, $(when). Early on, only the rows at the edge of the cream sit near a threshold. At the peak, the top rows hold about three-quarters cream and the bottom rows about a quarter, so nearly every block flickers. By the end, every row is near half, far from both thresholds.
-
-    Our code pays more than the floor for most of the run, since it learns the odds as it goes, but the shape is the floor's. The hump is the heat profile, seen through the rounding.
-    """)
-end
+# ╔═╡ 25fa19f2-8383-513e-a786-c48c341b7369
+md"""
+The dots follow the line, and the rows are where we expected: none on a bump at the start, most of them at $(commas(TIMES[SNAPSHOTS[2]])) swaps, and none at the end, when every row has crossed into the dip.
+"""
 
 # ╔═╡ 9330f822-251a-5255-90d1-27109fe4d060
 COFFEE, CREAM = colorant"#4a2c1d", colorant"#f1e3c6"
@@ -541,26 +575,25 @@ INDEX_COLOR, MODEL_COLOR, SIBLING_COLOR = "#2a78d6", "#eb6834", VIZ.text2
 
 # ╔═╡ 739f977d-424e-5bb8-a820-1dfed42c534c
 with_theme(THEME) do
-    fig = Figure(size = (760, 860))
-    pictures = GridLayout(fig[1, 1])
+    fig = Figure(size = (760, 1000))
     for (col, k) in enumerate(SNAPSHOTS)
-        draw_cup!(Axis(pictures[1, col]; title = "$(commas(TIMES[k])) swaps"), HISTORY[k])
-        draw_cup!(Axis(pictures[2, col]), picture(HISTORY[k]); top = LEVELS - 1)
+        draw_cup!(Axis(fig[1, col]; title = "$(commas(TIMES[k])) swaps"), HISTORY[k])
+        draw_cup!(Axis(fig[2, col]), picture(HISTORY[k]); top = LEVELS - 1)
     end
-    Label(pictures[1, 0], "the cup"; rotation = π / 2, tellheight = false)
-    Label(pictures[2, 0], "its coarse picture"; rotation = π / 2, tellheight = false)
+    Label(fig[1, 1, Left()], "the cup"; rotation = π / 2, padding = (0, 12, 0, 0))
+    Label(fig[2, 1, Left()], "its coarse picture"; rotation = π / 2, padding = (0, 12, 0, 0))
     x = TIMES ./ 1e6
-    upper = Axis(fig[2, 1]; ylabel = "bits", title = "the index, log₂|S|: the entropy")
+    upper = Axis(fig[3, 1:3]; ylabel = "bits", title = "the index, log₂|S|: the entropy")
     lines!(upper, x, FINE; color = VIZ.text2, linestyle = :dash, label = "the fine grid, coded cell by cell")
     lines!(upper, x, PARTS.index; color = INDEX_COLOR, linewidth = 2, label = "the index")
     scatter!(upper, x[SNAPSHOTS], PARTS.index[SNAPSHOTS]; color = INDEX_COLOR)
     axislegend(upper; position = :rb)
-    lower = Axis(fig[3, 1]; xlabel = "swaps (millions)", ylabel = "bits", title = "the model, the coarse picture's code: the complexity")
+    lower = Axis(fig[4, 1:3]; xlabel = "swaps (millions)", ylabel = "bits", title = "the model, the coarse picture's code: the complexity")
     lines!(lower, x, PARTS.model; color = MODEL_COLOR, linewidth = 2)
     scatter!(lower, x[SNAPSHOTS], PARTS.model[SNAPSHOTS]; color = MODEL_COLOR)
     linkxaxes!(upper, lower)
     hidexdecorations!(upper; grid = false)
-    rowsize!(fig.layout, 1, Relative(0.4))
+    foreach(row -> rowsize!(fig.layout, row, Aspect(1, 1)), 1:2)
     fig
 end
 
@@ -580,28 +613,69 @@ with_theme(THEME) do
     fig
 end
 
+# ╔═╡ 5d643d91-c823-5432-8757-06e4edb95539
+with_theme(THEME) do
+    fig = Figure(size = (760, 230))
+    ax = Axis(fig[1, 1]; xlabel = "share of cream in the block's rows", ylabel = "bits per block",
+              xticks = ([0, 1/4, 1/2, 3/4, 1], ["0", "¼", "½", "¾", "1"]))
+    m = range(0, 1; length = 401)
+    band!(ax, m, 0, block_bits.(m); color = (MODEL_COLOR, 0.3))
+    lines!(ax, m, block_bits.(m); color = MODEL_COLOR, linewidth = 2)
+    text!(ax, [1/4, 3/4], [1.04, 1.04]; text = ["coffee or mixed?", "mixed or cream?"], align = (:center, :bottom), color = VIZ.text2)
+    text!(ax, [0.01, 1/2, 0.99], [0.03, 0.15, 0.03]; text = ["coffee", "mixed", "cream"], align = [(:left, :bottom), (:center, :bottom), (:right, :bottom)], color = VIZ.text2)
+    xlims!(ax, 0, 1)
+    ylims!(ax, 0, 1.3)
+    fig
+end
+
 # ╔═╡ 3c3bebee-e019-5997-8433-9be0a3516dde
 with_theme(THEME) do
-    fig = Figure(size = (760, 260))
-    x = TIMES[EARLY[2:end]] ./ 1e6
-    clock = Axis(fig[1, 1]; xlabel = "swaps (millions)", ylabel = "turns", title = "the fitted clock")
-    scatterlines!(clock, x, FITS.turns; color = INDEX_COLOR, markersize = 6)
-    ratio = Axis(fig[1, 2]; xlabel = "swaps (millions)", ylabel = "misfit / noise", title = "what's left over")
-    hlines!(ratio, [1]; color = VIZ.text2, linestyle = :dash)
-    scatterlines!(ratio, x, FITS.ratio; color = MODEL_COLOR, markersize = 6)
-    ylims!(ratio, 0, 2.5)
+    fig = Figure(size = (760, 800))
+    m = range(0, 1; length = 401)
+    for (col, k) in enumerate(SNAPSHOTS)
+        draw_cup!(Axis(fig[1, col]; title = "$(commas(TIMES[k])) swaps"), HISTORY[k])
+        draw_cup!(Axis(fig[2, col]), repeat(PROFILE[k], 1, N))
+        ax = Axis(fig[3, col]; aspect = 1, yreversed = true, xlabel = "share of cream", ylabel = col == 1 ? "row" : "",
+                  xticks = ([0, 1/4, 1/2, 3/4, 1], ["0", "¼", "½", "¾", "1"]))
+        heatmap!(ax, m, [0.5, N + 0.5], reshape(block_bits.(m), :, 1); colormap = [(MODEL_COLOR, 0), (MODEL_COLOR, 0.3)], colorrange = (0, 1))
+        scatter!(ax, rowshare(HISTORY[k]), 1:N; color = (VIZ.text2, 0.6), markersize = 4)
+        lines!(ax, PROFILE[k], 1:N; color = VIZ.text, linewidth = 1.5)
+        xlims!(ax, -0.04, 1.04)
+        col > 1 && hideydecorations!(ax; grid = false)
+    end
+    Label(fig[1, 1, Left()], "the cup"; rotation = π / 2, padding = (0, 12, 0, 0))
+    Label(fig[2, 1, Left()], "its heat profile"; rotation = π / 2, padding = (0, 12, 0, 0))
     fig
 end
 
 # ╔═╡ c7831b93-8a60-5145-bd3e-0ac6a0d585c0
 with_theme(THEME) do
-    fig = Figure(size = (760, 300))
-    x = TIMES[EARLY[2:end]] ./ 1e6
-    ax = Axis(fig[1, 1]; xlabel = "swaps (millions)", ylabel = "bits")
-    lines!(ax, x, PARTS.model[EARLY[2:end]]; color = MODEL_COLOR, linewidth = 2, label = "the cup's picture, coded")
-    lines!(ax, x, FLOOR; color = VIZ.text2, linestyle = :dash, label = "the floor, from the heat profile alone")
-    ylims!(ax, 0, nothing)
-    axislegend(ax; position = :rt)
+    fig = Figure(size = (760, 600))
+    whole = (times = TIMES, profile = PROFILE, model = PARTS.model, floor = FLOOR)
+    columns = ["the whole run" => whole, "the first $(commas(last(ZOOM.times))) swaps" => ZOOM]
+    flicker_colors = [(MODEL_COLOR, 0), (MODEL_COLOR, 0.85)]
+    bits = map(enumerate(columns)) do (col, (name, run))
+        x, shares = run.times ./ 1e6, stack(run.profile)'
+        profile = Axis(fig[1, col]; title = name, ylabel = "row", yreversed = true)
+        heatmap!(profile, x, 1:N, shares; colormap = [COFFEE, CREAM], colorrange = (0, 1))
+        flicker = Axis(fig[2, col]; ylabel = "row", yreversed = true)
+        heatmap!(flicker, x, 1:N, block_bits.(shares); colormap = flicker_colors, colorrange = (0, 1))
+        total = Axis(fig[3, col]; xlabel = "swaps (millions)", ylabel = col == 1 ? "bits" : "")
+        col == 1 && vspan!(total, 0, last(ZOOM.times) / 1e6; color = (VIZ.text2, 0.08))
+        lines!(total, x, run.model; color = MODEL_COLOR, linewidth = 2, label = "the picture, coded")
+        lines!(total, x, run.floor; color = VIZ.text2, linestyle = :dash, label = "the floor")
+        col == 1 && axislegend(total; position = :rt)
+        linkxaxes!(profile, flicker, total)
+        xlims!(total, extrema(x)...)
+        hidexdecorations!(profile; grid = false)
+        hidexdecorations!(flicker; grid = false)
+        col == 2 && foreach(ax -> hideydecorations!(ax; grid = false), (profile, flicker))
+        total
+    end
+    linkyaxes!(bits...)
+    Colorbar(fig[1, 3]; colormap = [COFFEE, CREAM], limits = (0, 1), width = 8, label = "share of cream",
+             ticks = ([0, 1/4, 1/2, 3/4, 1], ["0", "¼", "½", "¾", "1"]))
+    Colorbar(fig[2, 3]; colormap = flicker_colors, limits = (0, 1), width = 8, label = "bits per block")
     fig
 end
 
@@ -4259,24 +4333,27 @@ uuid = "23338594-aafe-5451-b93e-139f81909106"
 # ╟─81655b0e-8ed5-51c4-9cf6-f960a7ff1d60
 # ╟─0b2cb819-7724-5e46-9daa-728c25c3aadf
 # ╟─098dc3c4-b1e8-5c27-8ce0-22ab68a0c53e
-# ╠═b34b605a-671b-5a92-9276-265a3a66266f
-# ╠═844eda92-7978-5365-89ed-f6ec02ae4141
+# ╠═2e42b110-cf6e-55dc-94c9-1df91e086e8d
+# ╟─f1352af5-44a3-56f2-9275-320f655c5522
+# ╠═de3b72e1-8186-5701-bbef-022f12cd21fe
+# ╟─5d643d91-c823-5432-8757-06e4edb95539
+# ╟─1653e7b9-8155-56ff-b519-2c58f2d6fc28
 # ╠═8d9fe6e8-2081-5e5c-bd44-140f4891fe52
-# ╟─8df6e8b7-fab1-5d3b-88d6-375a6f355019
-# ╠═93b383d2-d787-51ea-b243-3f06105eff2e
 # ╠═b29d08d4-dede-5760-bc09-01f41d573787
+# ╟─8ad94f7a-8c04-534b-af2c-a1542dab0d47
 # ╟─3c3bebee-e019-5997-8433-9be0a3516dde
 # ╟─25fa19f2-8383-513e-a786-c48c341b7369
 # ╟─e2cf19ee-50b9-535e-99e3-0a676eb38f20
-# ╠═2e42b110-cf6e-55dc-94c9-1df91e086e8d
-# ╠═de3b72e1-8186-5701-bbef-022f12cd21fe
 # ╠═7e2be8bb-66f6-5d53-a271-d3edee5a54db
 # ╠═fadf156b-fb9e-5c66-bf70-97d6dfc9eb25
+# ╟─ae4b5d84-ff2d-5179-99ef-6eeec62d8398
 # ╟─c7831b93-8a60-5145-bd3e-0ac6a0d585c0
 # ╟─2bca3644-6e52-5cc3-92b3-cdd417fc33aa
 # ╟─0d62907f-d337-5306-b425-8a9e4da0a7a8
 # ╟─2c5d2159-8022-54bc-b02b-0b453802d8f8
 # ╟─1871fd91-a3da-56cc-b5b4-a5e589edebf4
+# ╠═844eda92-7978-5365-89ed-f6ec02ae4141
+# ╠═13e4ca95-8219-5958-b4b7-b58d59c0d604
 # ╠═913b2bbd-bb43-532e-9cf6-59af771520ce
 # ╠═6d2dafab-9bd2-5707-8508-dcf3c4569b12
 # ╠═9330f822-251a-5255-90d1-27109fe4d060
