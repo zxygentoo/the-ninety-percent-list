@@ -149,7 +149,7 @@ TIMES = 0:500_000:40_000_000
 HISTORY, TRIED = history(cup(N), TIMES);
 
 # ╔═╡ 54f09c01-a1ce-497b-aeab-9f3379f9889d
-md"And here is what it looks like at the start, partway through and at the end:"
+md"And here is what it looks like at the start, partway through and at the end. Unlike the photo's middle cup, ours grows no tendrils; we'll come back to why at the end:"
 
 # ╔═╡ 95d1e9f6-b395-5e59-bc71-38b7cdd42cf8
 GRAIN, LEVELS = 5, 3
@@ -164,7 +164,9 @@ The best model throws away exactly the randomness, but finding it means computin
 
 Carroll gave such a rule in [the comments](https://scottaaronson.blog/?p=762#comment-28584) on Aaronson's post: complexity should be "the Kolmogorov complexity of the description of each *macrostate*", with the macrostates fixed in advance by what an observer can see. However long we stare at a cup, he wrote, "we're not going to end up specifying the microstate by measuring the position and momentum of every single molecule. Our eyes just don't work that way."
 
-What our eyes do see is the *macrostate*. From across the room, the cup is a picture: patches of cream, of coffee, and of the shades between. The paper ([§5.1](https://arxiv.org/html/1405.6903v1#S5.SS1)) draws that picture by blurring the grid and rounding each blurred cell to one of three levels, then measures it with gzip. We draw it the same way, with two changes, so that every bit can be counted:
+What our eyes do see is the *macrostate*. From across the room, the cup is a picture: patches of cream, of coffee, and of the shades between. The paper ([§5.1](https://arxiv.org/html/1405.6903v1#S5.SS1)) draws that picture by blurring the grid and rounding each blurred cell to one of three levels, then measures it with gzip. It calls the result *apparent complexity* ([§2.1](https://arxiv.org/html/1405.6903v1#S2.SS1)), a kind of resource-bounded sophistication. That is the kind worth measuring: plain sophistication, as we'll see at the end, stays tiny on a cup like ours.
+
+We draw the picture the same way, with two changes, so that every bit can be counted:
 
 - **Blocks instead of a blur.** We cut the grid into blocks of $(GRAIN) × $(GRAIN) cells (*macrocells*, so to speak), count the cream in each, and round the count to coffee, mixed or cream for that block.
 - **Our own code instead of gzip.** We predict the picture one block at a time, as [notebook 03](https://zxygentoo.github.io/the-ninety-percent-list/03.A.Tutorial.Introduction.to.the.Minimum.Description.Length.Principle.html) predicted bits: from counts of the levels seen so far, with ½ added to each count so that no level is ever ruled out. A level predicted with chance ``p`` costs ``-\log_2 p`` bits, and the bits add up exactly, with no file headers or byte rounding.
@@ -301,11 +303,11 @@ A grid comes in two parts:
 - how much cream each row holds,
 - and how that cream is arranged within the row.
 
-We take them in turn, the arrangement first.
+Rows, because the cup is the same all the way across: only depth matters. We take the two parts in turn, the arrangement first.
 
 ### The arrangement
 
-To change the arrangement alone, we make *siblings* of the cup by shuffling every row. A sibling keeps the cream at each depth and loses every pattern within a row: it is a generic member of ``S`` = "grids with these row counts".
+To change the arrangement alone, we make *siblings* of the cup by shuffling every row. A sibling keeps the cream at each depth and loses every pattern within a row: it is a generic member of a different ``S``, "grids with these row counts", not "grids with this picture".
 """
 
 # ╔═╡ 2545bc50-7435-5fb3-a7ba-988c29555731
@@ -315,7 +317,7 @@ sibling(grid, rng) = stack([shuffle(rng, row) for row in eachrow(grid)]; dims = 
 SIBLINGS = 20
 
 # ╔═╡ fd370332-bdf0-4cf6-8166-37f1c837d614
-md"And we need a control. We choose one whose cream line starts as a long wave across the cup: structure within each row, which a shuffle destroys:"
+md"And we need a control, with structure within each row that a shuffle destroys. We choose a cup whose cream line starts as a long wave across it:"
 
 # ╔═╡ 6a31edf9-f251-5b85-b7ce-33c5446a7401
 WAVY = cup(N; line = j -> N ÷ 2 + round(Int, 0.2N * sin(2π * j / N)));
@@ -324,7 +326,7 @@ WAVY = cup(N; line = j -> N ÷ 2 + round(Int, 0.2N * sin(2π * j / N)));
 EARLY = findall(<=(20_000_000), TIMES)
 
 # ╔═╡ 7738aea1-2e34-44e6-9410-0fd852f3d230
-WAVED = first(history(WAVY, TIMES[EARLY]))
+WAVED = first(history(WAVY, TIMES[EARLY]));
 
 # ╔═╡ e6fee69a-24a0-52b0-9b53-289dc60c9e4d
 "At each moment: the cup's model bits, and the lowest, mean and highest over `SIBLINGS` of its siblings."
@@ -352,7 +354,7 @@ That leaves how much cream each row holds. Can it make a hump?
 
 It turns out it can, through the rounding.
 
-In a row half cream, a block holds about 12 creams and reads *mixed* almost every time. In a row three-quarters cream, it holds about 19, right on the line between mixed and cream, and lands on either side at random. The same goes for a row a quarter cream, on the line between coffee and mixed.
+In a row half cream, a block holds about 12 creams and reads *mixed* almost every time. In a row three-quarters cream, it holds about 19, right on the line between mixed and cream, and lands on either side at random: it *flickers*. The same goes for a row a quarter cream, on the line between coffee and mixed.
 """
 
 # ╔═╡ 2e42b110-cf6e-55dc-94c9-1df91e086e8d
@@ -367,7 +369,7 @@ level_odds(m) = [
 
 # ╔═╡ f1352af5-44a3-56f2-9275-320f655c5522
 md"""
-And if we plot the entropy of a block's level by the share of cream in its rows, we can see the binomial at work: a bump at each threshold, where the count of cream can land on either side:
+And if we plot the entropy of a block's level by the share of cream in its rows, we can see the binomial at work, a bump at each threshold where the count of cream can land on either side:
 """
 
 # ╔═╡ de3b72e1-8186-5701-bbef-022f12cd21fe
@@ -378,7 +380,7 @@ block_bits(m) = -sum(p -> p > 0 ? p * log2(p) : 0.0, level_odds(m))
 md"""
 As the cup mixes, every row slides from all cream or all coffee toward half. It starts off the bumps and ends in the dip between them, so on the way it has to cross one: the cream rows the bump at three-quarters, the coffee rows the one at a quarter. In the middle of the run, many rows are crossing at once.
 
-To check, we need to know where the rows are at each moment, and a trick makes that easy. Swapping two cells that agree changes nothing, so we may as well swap every pair we pick. Then each cream is a random walker, hopping to a random neighbour: left, right, up or down. (The rule is known as the *symmetric exclusion process*.)
+To check, we need to know where the rows are at each moment, and a trick makes that easy. Swapping two cells that agree changes nothing, so we may as well swap every pair we pick, even two creams: they trade places, and the cup looks the same. Then each cream is a random walker, hopping to a random neighbour: left, right, up or down. (The rule is known as the *symmetric exclusion process*.)
 
 Half the hops are sideways and keep a cream in its row; a quarter go up and a quarter down. So in a *turn*, about one hop per cream, a row keeps half its cream and gets a quarter of each neighbour's, on average. That's a blur: turn after turn, it softens the sharp edge between cream and coffee into an S-curve that flattens toward half. A metal bar, hot along one half and cold along the other, evens out the same way, by the [heat equation](https://en.wikipedia.org/wiki/Heat_equation).
 """
@@ -390,7 +392,7 @@ Here is the cup at our three moments, its heat profile painted as a cup, and its
 
 # ╔═╡ e2cf19ee-50b9-535e-99e3-0a676eb38f20
 md"""
-To put a number on the crossing, we read each block's cost off the bumps, at its rows' share in the heat profile, and add up the picture's blocks. The total is a *floor* under the picture's code: the fewest bits any code must pay, on average.
+To put a number on the crossing, we read each block's cost off the bumps, at its rows' share in the heat profile, and add up the picture's blocks. The total is a *floor* under the picture's code: the fewest bits any code must pay, on average, for a sibling of the heat profile, whose cells are coin flips at their rows' shares.
 """
 
 # ╔═╡ 7e2be8bb-66f6-5d53-a271-d3edee5a54db
@@ -412,16 +414,54 @@ And the floor itself has a hump.
 
 # ╔═╡ 2bca3644-6e52-5cc3-92b3-cdd417fc33aa
 md"""
-The flicker starts as two thin bands at the cream's edge. They fan out toward the walls, then fade as the rows sink into the dip. Added up, they make the hump on their own: the heat profile, seen through the rounding. Our code pays more for most of the run, since it learns the odds as it goes, but the shape is the floor's.
+The flicker starts as two thin bands at the cream's edge. They fan out toward the walls, then fade as the rows sink into the dip. Added up, they make the hump on their own: the heat profile, seen through the rounding. Our code pays more for most of the run: it learns the odds as it goes, and it can't tell one depth from another, which costs most mid-run, when the rows differ most. But the shape is the floor's.
 """
+
+# ╔═╡ 4d7ea591-ff9f-57c4-91ae-d7b01508c90b
+md"""
+### The rounding
+
+Let's turn one more dial: the ruler itself.
+
+We keep the cup and change only how a block's count is rounded, to 2 or 5 levels instead of our 3, or not at all, and code each picture the same way:
+"""
+
+# ╔═╡ 5d9a9d50-72ec-5623-a789-a09bc3cf8e9d
+"The code length of a grid's picture, with its blocks rounded to `L` levels instead of $(LEVELS)."
+rounded_bits(grid, L) = code_bits(round.(Int, counts(grid) ./ GRAIN^2 .* (L - 1)), L)
+
+# ╔═╡ 697920c7-79e7-556d-90e0-cc0ea93ff529
+RULERS = [
+	"2 levels" => rounded_bits.(HISTORY, 2),
+	"3 levels, ours" => PARTS.model,
+	"5 levels" => rounded_bits.(HISTORY, 5),
+	"no rounding" => code_bits.(counts.(HISTORY), GRAIN^2 + 1),
+];
+
+# ╔═╡ 680c73b1-fa61-5f98-a966-5fc25d2868c1
+md"""
+Only our 3 levels bring the curve back down. With 2, the one threshold sits at half, right where the mixed cup ends up, so its blocks flicker to the end. With 5, the thresholds sit close enough to half that the end still flickers. And with no rounding at all, the code climbs and stays, like entropy. Whether the curve falls is the ruler's choice: it falls only if the mixed cup ends up far from every threshold.
+"""
+
+# ╔═╡ fe775ab5-bc68-52f2-806d-e5ed6ba3e718
+md"""
+The cup has a say too. A cup three-quarters cream ends up right on a threshold, and even with our 3 levels, its curve never comes back down. Here are both cups' pictures at the end, and their codes over time:
+"""
+
+# ╔═╡ 0a499c23-e582-5289-87d8-8c8a2cc94ff2
+THREE_QUARTERS = let grids = first(history(cup(N; line = _ -> 3N ÷ 4), TIMES))
+    (final = last(grids), model = model_bits.(grids))
+end;
 
 # ╔═╡ 0d62907f-d337-5306-b425-8a9e4da0a7a8
 md"""
 ### The verdict
 
-So our ruler reads the row counts through the rounding, and barely sees the arrangement. Its hump is no sign of structure in the cup: the heat equation, which knows only the cup's size and the time, makes it on its own. Nor is the cup's likeness to its siblings a sign of no structure, since the ruler missed a wave we could see. This ruler can't tell either way.
+So our ruler reads the row counts through its thresholds, and barely sees the arrangement. Its hump is no sign of structure in the cup: the heat equation, which knows only the cup's size and the time, draws it through the thresholds, and both its rise and its fall are set by where they sit. Nor is the cup's likeness to its siblings a sign of no structure, since the ruler missed a wave we could see. This ruler can't tell either way.
 
-> The paper met the same artifact ([§6](https://arxiv.org/html/1405.6903v1#S6)) in a second cup, whose cream particles walk independently and, as the paper shows analytically, stay simple. The 3-level ruler drew a hump there too. The paper blamed flickering rows and adjusted the ruler, which erased that hump but kept our cup's, so it suggested ours may be real. Yet independent walkers spread by the same heat equation as our swaps, so both cups' rows flicker alike. For our ruler at least, our cup's hump is the same artifact.
+Our own first principle says what went wrong. The flicker is randomness, coin flips no model could predict, so it belongs in the index. A fixed picture can't put it there: it writes every flicker into the picture, and bills it to the model.
+
+> The paper met the same artifact ([§6](https://arxiv.org/html/1405.6903v1#S6)) in a second cup, whose cream particles walk independently and, as the paper shows analytically, stay simple. The 3-level ruler drew a hump there too. The paper blamed flickering rows and adjusted the ruler, snapping cells near their row's majority to it: in effect, pulling the flicker back out of the picture. That erased the second cup's hump but kept ours, so the paper suggested ours may be real. Yet independent walkers spread by the same heat equation as our swaps, so both cups' rows flicker alike. Why the adjusted ruler kept our cup's hump, the paper doesn't say, and we haven't run it. For our ruler at least, the hump is the same artifact.
 """
 
 # ╔═╡ 2c5d2159-8022-54bc-b02b-0b453802d8f8
@@ -430,9 +470,9 @@ md"""
 
 Our hump measures the heat profile, seen through a rounding rule.
 
-For this cup, theory settles what the measurement can't. A short program that flips coins almost always makes generic outputs: for ``S`` we can take every output about as likely as this one, a model of just ``O(\log n + \log t)`` bits. So plain sophistication never fires on the cup. Aaronson saw this coming and proposed bounding resources, in the hope that a half-mixed cup has no fast shortcut. A coarse picture is about as bounded as a model gets, and the hump it measured was its own.
+For this cup, theory settles what the measurement can't. A short program that flips coins almost always makes generic outputs: for ``S`` we can take every output about as likely as this one, a model of just ``O(\log n + \log t)`` bits. So plain sophistication stays tiny on the cup. Aaronson saw this coming and proposed bounding resources, in the hope that a half-mixed cup has no fast shortcut. A coarse picture is about as bounded as a model gets, and the hump it measured was its own.
 
-So where do the photo's tendrils come from? Not from diffusion, which smooths small patterns first: left alone, a cup mixes into its profile plus noise, as ours did. Carroll [suspected as much](https://scottaaronson.blog/?p=762#comment-28585). Of the picture on his slide, he wrote: "I reached in and poked it with a spoon." The tendrils are the spoon's, a flow that stretches and folds the cream faster than diffusion can smooth it. Whether a stirred cup's complexity rises and falls is still open.
+Where, then, do the photo's tendrils come from? Not from diffusion, which smooths small patterns first: left alone, a cup mixes into its profile plus noise, as ours did. Carroll [suspected as much](https://scottaaronson.blog/?p=762#comment-28585). Of the picture on his slide, he wrote: "I reached in and poked it with a spoon." The tendrils are the spoon's, a flow that stretches and folds the cream faster than diffusion can smooth it. A spoon and coin flips still make a short program, so plain sophistication can't see the tendrils either; whether a bounded measure can is still open.
 
 No simulation can settle that, and the paper ([§7](https://arxiv.org/html/1405.6903v1#S7)) ends there too: a compressor bounds ``K`` only from above, and showing that a state *is* complex takes a bound from below. What we can say is smaller and sharper: a measured hump is a claim about the cup and the ruler together, and the ruler's share has to be counted before the cup's.
 """
@@ -487,10 +527,13 @@ end
 # ╔═╡ 9755c075-0984-5c72-93fd-852c38450029
 let peak = argmax(PARTS.model), cream = filter(k -> level(k) == LEVELS - 1, 0:GRAIN^2)
     gap = abs(PARTS.model[end] + PARTS.index[end] - FINE[end])
+    beat = FINE[peak] - PARTS.model[peak] - PARTS.index[peak]
     Markdown.parse("""
     The index climbs and levels off, as entropy should. The model climbs from $(commas(PARTS.model[1])) bits to $(commas(PARTS.model[peak])) at $(commas(TIMES[peak])) swaps, then falls back to $(commas(PARTS.model[end])). Those are Carroll's two curves.
 
     Something is off at the start, though. The index charges $(commas(PARTS.index[1])) bits for a cup the fine code writes in $(commas(FINE[1])). A cream block may hold anywhere from $(first(cream)) to $(last(cream)) creams, in any arrangement, and our cup is the one grid where every block is full. The fine code names it far more cheaply than the two parts do, so the cup begins as a very special member of its macrostate, not a generic one.
+
+    In between, the two parts even beat the fine code, by $(commas(beat)) bits at the peak. The fine code doesn't know that the cream thins toward the bottom, and the picture does, so there it is too loose a bound to tell how generic the cup is.
 
     By the end, the two-part total and the fine code agree to within $(commas(gap)) bits. The fine code can't name the mixed cup any more cheaply: it is a generic member, with nothing to it beyond its picture.
     """)
@@ -500,7 +543,7 @@ end
 let (_, ours) = BANDS[1], (_, wave) = BANDS[2], peak = argmax(ours.own)
     outside = count(@. ours.own < ours.low || ours.own > ours.high)
     Markdown.parse("""
-    Shuffling the rows barely moves the reading. At the peak the cup costs $(commas(ours.own[peak])) bits, and its siblings $(commas(ours.mean[peak])) on average. The cup strays outside their range at $(outside) of $(length(ours.own)) moments, about as often as any one of $(SIBLINGS + 1) cups alike would by chance.
+    Shuffling the rows barely moves the reading. At the peak the cup costs $(commas(ours.own[peak])) bits, and its siblings $(commas(ours.mean[peak])) on average. The cup strays outside their range at $(outside) of $(length(ours.own)) moments. Among $(SIBLINGS + 1) cups alike, any one is the lowest or the highest 2 times in $(SIBLINGS + 1), so chance alone would give about $(round(Int, 2 * length(ours.own) / (SIBLINGS + 1))).
 
     The control adds a caveat: this ruler hardly sees arrangement at all. The wavy cup stands out only at the start, while its edge is clean. Soon after, it measures like its siblings, though its wave is still plain to see.
 
@@ -676,6 +719,33 @@ with_theme(THEME) do
     Colorbar(fig[1, 3]; colormap = [COFFEE, CREAM], limits = (0, 1), width = 8, label = "share of cream",
              ticks = ([0, 1/4, 1/2, 3/4, 1], ["0", "¼", "½", "¾", "1"]))
     Colorbar(fig[2, 3]; colormap = flicker_colors, limits = (0, 1), width = 8, label = "bits per block")
+    fig
+end
+
+# ╔═╡ 095f88e4-d95f-5f63-b9f5-8093e7da6967
+with_theme(THEME) do
+    fig = Figure(size = (760, 320))
+    ax = Axis(fig[1, 1]; xlabel = "swaps (millions)", ylabel = "bits (log scale)", yscale = log10,
+              title = "the cup's picture, coded, by how its blocks are rounded")
+    for ((name, bits), style) in zip(RULERS, [:dash, :solid, :dot, :dashdot])
+        ours = name == "3 levels, ours"
+        lines!(ax, TIMES ./ 1e6, bits; label = name, linestyle = style,
+               color = ours ? MODEL_COLOR : VIZ.text2, linewidth = ours ? 2 : 1.5)
+    end
+    Legend(fig[1, 2], ax)
+    fig
+end
+
+# ╔═╡ 10ffce3e-b291-56a9-9a95-96991783df4b
+with_theme(THEME) do
+    fig = Figure(size = (760, 280))
+    draw_cup!(Axis(fig[1, 1]; title = "half cream"), picture(last(HISTORY)); top = LEVELS - 1)
+    draw_cup!(Axis(fig[1, 2]; title = "three-quarters cream"), picture(THREE_QUARTERS.final); top = LEVELS - 1)
+    ax = Axis(fig[1, 3]; xlabel = "swaps (millions)", ylabel = "bits", title = "the picture, coded")
+    lines!(ax, TIMES ./ 1e6, PARTS.model; color = MODEL_COLOR, linewidth = 2, label = "half cream")
+    lines!(ax, TIMES ./ 1e6, THREE_QUARTERS.model; color = VIZ.text2, linewidth = 2, label = "three-quarters cream")
+    axislegend(ax; position = :rc)
+    colsize!(fig.layout, 3, Relative(0.45))
     fig
 end
 
@@ -4349,6 +4419,14 @@ uuid = "23338594-aafe-5451-b93e-139f81909106"
 # ╟─ae4b5d84-ff2d-5179-99ef-6eeec62d8398
 # ╟─c7831b93-8a60-5145-bd3e-0ac6a0d585c0
 # ╟─2bca3644-6e52-5cc3-92b3-cdd417fc33aa
+# ╟─4d7ea591-ff9f-57c4-91ae-d7b01508c90b
+# ╠═5d9a9d50-72ec-5623-a789-a09bc3cf8e9d
+# ╠═697920c7-79e7-556d-90e0-cc0ea93ff529
+# ╟─095f88e4-d95f-5f63-b9f5-8093e7da6967
+# ╟─680c73b1-fa61-5f98-a966-5fc25d2868c1
+# ╟─fe775ab5-bc68-52f2-806d-e5ed6ba3e718
+# ╠═0a499c23-e582-5289-87d8-8c8a2cc94ff2
+# ╟─10ffce3e-b291-56a9-9a95-96991783df4b
 # ╟─0d62907f-d337-5306-b425-8a9e4da0a7a8
 # ╟─2c5d2159-8022-54bc-b02b-0b453802d8f8
 # ╟─1871fd91-a3da-56cc-b5b4-a5e589edebf4
